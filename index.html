@@ -486,12 +486,21 @@
     .countdown-cell .c-num { font-size: 26px; }
     .m-val { font-size: 19px; }
   }
+
+  .review-note { color:var(--text2); font-size:12px; margin-top:12px; line-height:1.7; }
+  .review-controls { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; align-items:center; }
+  .review-controls input,.review-controls select,.review-controls button { font:inherit; font-size:13px; padding:9px 12px; border:1px solid var(--border); border-radius:var(--r-sm); background:var(--surface); color:var(--text); max-width:100%; }
+  .review-controls button { cursor:pointer; background:var(--surface2); }
+  .change-table { width:100%; border-collapse:collapse; font-size:13px; }
+  .change-table td,.change-table th { text-align:left; padding:9px 0; border-bottom:1px solid var(--border-soft); }
+  .change-table td:last-child,.change-table th:last-child { text-align:right; }
+  .negative { color:var(--danger); } .positive { color:var(--success); }
 </style>
 </head>
 <body>
 
 <!-- ═══════════════════════════════════════
-     DATA — update this block each quarter
+     DATA — refreshed monthly from Tracker.xlsx using update_data.py
      Format: [YYYYMM, Total, Cash, Investment, UOB, KBANK, KBANK_Travel, CIMB, SCB, SCB_Home, BAY_cash, Thai_BAY, Thai_TISCO, Jitta_Vietnam, Jitta_World, Jitta_Thematic, Crypto, Tax_UOB, Tax_InnovestX, NonTax_InnovestX, Stock_SharePlan, Stock_LTI, Provident_Pao, Provident_Toon, Gold]
 ════════════════════════════════════════ -->
 <script>
@@ -518,14 +527,14 @@ const SNAPSHOTS = [
   [202608, 18518143, 3581566, 14936577, 550456, 63529, 36020, 11234, 1024546, 60000, 1835781, 539649, 1557508, 1115875, 172723, 873855, 138065, 911492, 1904968, 602021, 1694822, 2442282, 1885472, 392195, 705650],
   [202609, 18743103, 3550792, 15192311, 436133, 60121, 45020, 11797, 1086940, 75000, 1835781, 536967, 1531337, 1144402, 175186, 962030, 170566, 921504, 1950933, 638441, 1663923, 2397755, 1946422, 392195, 760650],
   [202610, 18652848, 3540825, 15112023, 451118, 53613, 54020, 14055, 1040156, 90000, 1837863, 504005, 1490433, 1114370, 174482, 1043087, 183662, 907510, 1928670, 664931, 1653477, 2382702, 1942099, 392195, 730400],
+  [202611, 18302904, 3523334, 14779570, 403904, 56999, 63020, 14055, 1040156, 105000, 1840200, 515751, 1486948, 1034531, 173125, 1018219, 178121, 886163, 1886511, 676692, 1580879, 2278087, 1984848, 392195, 687500],
 ];
 
 // ─── GOAL ───
 let MONTHLY_GOAL = 120000;  // ฿/month retirement income (today's money)
 const DOB_PAO         = new Date(1992, 11, 19); // 19 Dec 1992
 const DOB_TOON        = new Date(1994,  2, 18); // 18 Mar 1994
-function calcAge(dob) {
-  const now = new Date();
+function calcAge(dob, now = new Date()) {
   let age = now.getFullYear() - dob.getFullYear();
   const m = now.getMonth() - dob.getMonth();
   if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) age--;
@@ -543,17 +552,17 @@ function fmt(n) {
   if (n >= 1e3) return '฿' + Math.round(n/1000) + 'K';
   return '฿' + Math.round(n).toLocaleString();
 }
-function fmtFull(n) { return '฿' + Math.round(n).toLocaleString(); }
+function fmtFull(n) { return (n < 0 ? '−' : '') + '฿' + Math.round(Math.abs(n)).toLocaleString(); }
 </script>
 
 <!-- HEADER -->
 <header class="header wrap fade-in">
   <div class="header-left">
     <h1>Our Road to <em>Freedom</em></h1>
-    <div class="subtitle">Retirement Progress Dashboard</div>
+    <div class="subtitle">Retirement Progress Dashboard</div><div class="review-note" id="snapshot-status"></div>
   </div>
   <div class="header-right">
-    <div class="last-updated" id="last-updated-text">Last updated: Oct 2026</div>
+    <div class="last-updated" id="last-updated-text">Last updated: Nov 2026</div>
     <div class="total-badge" id="header-total">฿17.7M</div>
   </div>
 </header>
@@ -562,10 +571,10 @@ function fmtFull(n) { return '฿' + Math.round(n).toLocaleString(); }
 
   <!-- COUNTDOWN -->
   <div class="countdown-strip fade-in" id="countdown-strip">
-    <div class="countdown-cell"><div class="c-num" id="cd-days">—</div><div class="c-label">Days left</div></div>
-    <div class="countdown-cell"><div class="c-num" id="cd-months">—</div><div class="c-label">Months left</div></div>
-    <div class="countdown-cell highlight"><div class="c-num" id="cd-years">—</div><div class="c-label">Years left</div></div>
-    <div class="countdown-cell highlight"><div class="c-num" id="cd-retire-date">—</div><div class="c-label">Est. retirement</div></div>
+    <div class="countdown-cell"><div class="c-num" id="cd-days">—</div><div class="c-label">Model horizon · days</div></div>
+    <div class="countdown-cell"><div class="c-num" id="cd-months">—</div><div class="c-label">Model horizon · months</div></div>
+    <div class="countdown-cell highlight"><div class="c-num" id="cd-years">—</div><div class="c-label">Model horizon · years</div></div>
+    <div class="countdown-cell highlight"><div class="c-num" id="cd-retire-date">—</div><div class="c-label">Scenario retirement</div></div>
   </div>
 
   <!-- METRICS -->
@@ -573,12 +582,12 @@ function fmtFull(n) { return '฿' + Math.round(n).toLocaleString(); }
     <div class="section-title">Key Numbers</div>
     <div class="metric-row">
       <div class="metric-card">
-        <div class="m-label">Net Worth Today</div>
+        <div class="m-label">Latest Snapshot Net Worth</div>
         <div class="m-val gold" id="m-total">—</div>
         <div class="m-sub" id="m-change">—</div>
       </div>
       <div class="metric-card">
-        <div class="m-label">Target Nest Egg (4% rule)</div>
+        <div class="m-label">Target in Today’s Baht (4% assumption)</div>
         <div class="m-val" id="m-target">—</div>
         <div class="m-sub" id="m-goal-sub">—</div>
       </div>
@@ -588,7 +597,7 @@ function fmtFull(n) { return '฿' + Math.round(n).toLocaleString(); }
         <div class="m-val green" id="m-wife-age" style="font-size:20px;margin-top:6px;">—</div>
       </div>
       <div class="metric-card">
-        <div class="m-label">Cash Today</div>
+        <div class="m-label">Snapshot Cash</div>
         <div class="m-val" id="m-cash-today">—</div>
         <div class="m-sub" id="m-cash-pct">—</div>
       </div>
@@ -600,7 +609,7 @@ function fmtFull(n) { return '฿' + Math.round(n).toLocaleString(); }
     <div class="section-title">Progress to Retirement Goal</div>
     <div class="card">
       <div class="progress-header">
-        <span class="p-label">Current savings vs target nest egg</span>
+        <span class="p-label">Current savings vs target in today’s baht</span>
         <span class="p-pct" id="prog-pct">0%</span>
       </div>
       <div class="progress-track">
@@ -613,13 +622,21 @@ function fmtFull(n) { return '฿' + Math.round(n).toLocaleString(); }
     </div>
   </div>
 
+  <div class="section fade-in">
+    <div class="section-title">This Snapshot’s Changes</div>
+    <div class="card">
+      <div id="change-period" class="chart-title"></div>
+      <table class="change-table"><thead><tr><th scope="col">Asset allocation</th><th scope="col">Balance change</th></tr></thead><tbody id="allocation-changes"></tbody></table>
+      <p class="review-note">Balance changes include contributions, withdrawals, transfers and valuation changes. Actual cash flows are not recorded, so these are not investment returns.</p>
+    </div>
+  </div>
   <!-- CHART + ALLOCATION -->
   <div class="section fade-in">
     <div class="split">
 
       <div class="chart-card">
         <div class="chart-title">Net Worth History &amp; Projection</div>
-        <div class="chart-box">
+        <p class="review-note" id="forecast-summary"></p><p class="review-note"><span style="color:var(--accent)">● Actual</span> &nbsp; <span style="color:var(--accent2)">┄ Projected</span> &nbsp; <span style="color:var(--accent3)">┄ Inflation-adjusted target</span></p><div class="chart-box">
           <canvas id="growthChart" role="img" aria-label="Line chart showing net worth growth and projection.">Net worth history and projection.</canvas>
         </div>
       </div>
@@ -628,7 +645,7 @@ function fmtFull(n) { return '฿' + Math.round(n).toLocaleString(); }
         <div class="chart-title" id="alloc-title-today">Asset Allocation — Today</div>
         <div class="alloc-inner">
           <div class="donut-holder">
-            <canvas id="allocChart" width="140" height="140"></canvas>
+            <canvas id="allocChart" width="140" height="140" role="img" aria-label="Snapshot asset allocation; category values are listed in the adjacent table."></canvas>
           </div>
           <table class="alloc-table" id="alloc-table-today"></table>
         </div>
@@ -641,6 +658,15 @@ function fmtFull(n) { return '฿' + Math.round(n).toLocaleString(); }
   <div class="section fade-in">
     <div class="section-title">Monthly Contributions &amp; Growth Rates</div>
     <div class="card">
+      <div class="review-controls">
+        <input id="scenario-name" maxlength="60" placeholder="Scenario name" aria-label="Scenario name">
+        <button type="button" id="scenario-save">Save scenario</button>
+        <select id="scenario-select" aria-label="Saved scenario"><option value="">Choose saved scenario</option></select>
+        <button type="button" id="scenario-load">Load</button>
+        <button type="button" id="scenario-delete">Delete</button>
+        <button type="button" id="scenario-reset">Reset defaults</button>
+      </div>
+      <p class="review-note" id="scenario-status" role="status">What-if settings only. Saved on this browser; source balances remain in Excel.</p>
       <div class="assump-grid">
 
         <div class="assump-section-label">Adjustable</div>
@@ -757,8 +783,7 @@ const INFLATION = 0.02; // 2% per year
 // ─────────────────────────────────────────
 //  ASSET VALUES FROM LATEST SNAPSHOT
 // ─────────────────────────────────────────
-function getAssets() {
-  const s = SNAPSHOTS[SNAPSHOTS.length - 1];
+function getAssets(s = SNAPSHOTS[SNAPSHOTS.length - 1]) {
   return {
     gold:    s[24],
     bitcoin: s[16],
@@ -789,8 +814,8 @@ function stepAssets(a) {
 // Find retirement month
 function calcRetirement() {
   let a = getAssets();
-  for (let m = 1; m <= 600; m++) {
-    a = stepAssets(a);
+  for (let m = 0; m <= 600; m++) {
+    if (m > 0) a = stepAssets(a);
     const total = sumAssets(a);
     const inflGoal = MONTHLY_GOAL * Math.pow(1 + INFLATION, m / 12);
     if (total >= inflGoal * 12 * 25) return { months: m, assets: a, inflGoal };
@@ -845,14 +870,13 @@ function fmtAxis(n) {
 function buildProjection(retireMonths) {
   let a = getAssets();
   const pts = [];
-  const now = new Date();
-  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  const stopAt = Math.max(retireMonths ? retireMonths + 12 : 240, 60);
+  const now = snapshotDate();
+  const stopAt = Math.max(retireMonths !== null ? retireMonths + 12 : 240, 60);
   for (let m = 1; m <= stopAt; m++) {
     a = stepAssets(a);
     if (m % 3 === 0) {
       const d = new Date(now.getFullYear(), now.getMonth() + m, 1);
-      pts.push({ label: MON[d.getMonth()] + " '" + String(d.getFullYear()).slice(2), val: Math.round(sumAssets(a)) });
+      pts.push({ x: monthIndex(d), y: Math.round(sumAssets(a)) });
     }
   }
   return pts;
@@ -863,25 +887,19 @@ function buildProjection(retireMonths) {
 // ─────────────────────────────────────────
 let growthChartInst = null;
 function renderGrowthChart(retireMonths) {
-  const histLabels = SNAPSHOTS.map(r => labelFromYRM(r[0]));
-  const histVals   = SNAPSHOTS.map(r => r[1]);
-  const current    = latestTotal();
-  const ret        = calcRetirement();
-  const inflTarget = ret ? ret.inflGoal * 12 * 25 : targetNestEgg();
-  const proj       = buildProjection(retireMonths);
-  const projLabels = proj.map(p => p.label);
-  const projVals   = proj.map(p => p.val);
-  const allLabels  = [...histLabels, ...projLabels];
-  const histData   = [...histVals, ...Array(projLabels.length).fill(null)];
-  const projData   = [...Array(histLabels.length-1).fill(null), current, ...projVals];
-  const targetLine = allLabels.map(() => inflTarget);
+  const histData = SNAPSHOTS.map(r => ({ x:monthIndex(parseDate(r[0])), y:r[1] }));
+  const current = latestTotal();
+  const ret = calcRetirement();
+  const proj = buildProjection(retireMonths);
+  const projData = [{ x:monthIndex(snapshotDate()), y:current }, ...proj];
+  // The spending target rises with inflation at each projected month.
+  const targetLine = projData.map(p => ({x:p.x, y:targetNestEgg() * Math.pow(1 + INFLATION, (p.x-monthIndex(snapshotDate()))/12)}));
 
   if (growthChartInst) growthChartInst.destroy();
   const ctx = document.getElementById('growthChart').getContext('2d');
   growthChartInst = new Chart(ctx, {
     type: 'line',
     data: {
-      labels: allLabels,
       datasets: [
         {
           label: 'Actual net worth',
@@ -913,7 +931,7 @@ function renderGrowthChart(retireMonths) {
           borderWidth: 1.5,
         },
         {
-          label: 'Target',
+          label: 'Inflation-adjusted target',
           data: targetLine,
           borderColor: 'rgba(192,85,122,0.4)',
           borderDash: [2, 4],
@@ -926,7 +944,7 @@ function renderGrowthChart(retireMonths) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
+      interaction: { mode: 'nearest', axis: 'x', intersect: false },
       layout: { padding: { top: 4, right: 4 } },
       plugins: {
         legend: { display: false },
@@ -941,18 +959,24 @@ function renderGrowthChart(retireMonths) {
           boxHeight: 8,
           boxPadding: 5,
           callbacks: {
-            label: ctx => ctx.raw == null ? null : ctx.dataset.label + ': ' + fmtFull(ctx.raw)
+            title: items => items.length ? monthLabel(items[0].parsed.x) : '',
+            label: ctx => ctx.dataset.label + ': ' + fmtFull(ctx.parsed.y)
           }
         }
       },
       scales: {
         x: {
+          type: 'linear',
+          min: histData[0].x,
+          max: projData[projData.length-1].x,
           ticks: {
             color: '#8b85a0',
             font: { size: 10, family: "'DM Sans', system-ui, sans-serif" },
             maxTicksLimit: isNarrow() ? 5 : 9,
             maxRotation: 0,
-            autoSkipPadding: 12
+            autoSkipPadding: 12,
+            precision: 0,
+            callback: v => monthLabel(v)
           },
           grid: { display: false },
           border: { color: 'rgba(108,79,175,0.13)' }
@@ -1031,9 +1055,9 @@ function update() {
   const current = latestTotal();
   const ret     = calcRetirement();
   const latest  = SNAPSHOTS[SNAPSHOTS.length-1];
-  const prev    = SNAPSHOTS[SNAPSHOTS.length-2];
+  const prev    = SNAPSHOTS[SNAPSHOTS.length-2] || latest;
   const change  = latest[1] - prev[1];
-  const changePct = (change / prev[1] * 100).toFixed(1);
+  const changePct = (prev[1] ? change / prev[1] * 100 : 0).toFixed(2);
 
   // Inflation-adjusted target
   const inflGoal   = ret ? ret.inflGoal : MONTHLY_GOAL;
@@ -1052,44 +1076,42 @@ function update() {
   document.getElementById('m-total').textContent = fmtFull(current);
   document.getElementById('m-change').textContent =
     (change >= 0 ? '+' : '') + fmtFull(change) + ' (' + (change>=0?'+':'') + changePct + '%) vs prev';
-  document.getElementById('m-target').textContent = fmtFull(target);
+  document.getElementById('m-target').textContent = fmtFull(targetNestEgg());
   document.getElementById('m-goal-sub').textContent =
-    '฿' + Math.round(inflGoal/1000) + 'K/mo × 12 × 25' + (ret ? ' (infl. adj.)' : '');
+    '฿' + Math.round(MONTHLY_GOAL/1000) + 'K/mo × 12 × 25';
 
   // Progress (vs inflation-adjusted target)
-  const pct = Math.min(100, Math.round(current / target * 100));
+  const pct = (current / targetNestEgg() * 100).toFixed(1);
   document.getElementById('prog-pct').textContent = pct + '%';
-  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-fill').style.width = Math.min(100, pct) + '%';
   document.getElementById('prog-now').textContent = fmt(current);
-  document.getElementById('prog-target').textContent = fmt(target);
+  document.getElementById('prog-target').textContent = fmt(targetNestEgg());
 
+  renderSnapshotReview(latest, prev);
+  document.getElementById('forecast-summary').textContent = ret
+    ? `Scenario: ${ret.months} months from ${snapshotLabel()}; future target ${fmtFull(target)}. 2% inflation, 4% withdrawal assumption; smooth growth estimate.`
+    : 'Target not reached within 50 years under these assumptions. Forecast shows the next 20 years.';
+  document.getElementById('infl-adj-goal').textContent = '—';
   // Inflation note
   if (ret) {
     document.getElementById('infl-adj-goal').textContent = '฿' + Math.round(ret.inflGoal/1000) + 'K';
   }
 
   if (yrs !== null) {
-    const retireDate = new Date();
-    retireDate.setMonth(retireDate.getMonth() + Math.round(ret.months));
-    const now    = new Date();
-    const days   = Math.max(0, Math.round((retireDate - now) / 86400000));
-    const months = Math.round(days / 30.44);
-    const years  = Math.floor(months / 12);
-    const mo     = months % 12;
-
+    const base = snapshotDate();
+    const retireDate = new Date(base.getFullYear(), base.getMonth() + ret.months, 1);
+    const days = Math.round((Date.UTC(retireDate.getFullYear(),retireDate.getMonth(),1) - Date.UTC(base.getFullYear(),base.getMonth(),1)) / 86400000);
+    const months = ret.months;
+    const years = Math.floor(months / 12);
+    const mo = months % 12;
     document.getElementById('cd-days').textContent   = days.toLocaleString();
     document.getElementById('cd-months').textContent = months.toLocaleString();
     document.getElementById('cd-years').textContent  = years + 'y ' + mo + 'm';
     document.getElementById('cd-retire-date').textContent =
-      retireDate.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
-    document.getElementById('m-retire-age').textContent = 'Pao: Age ' + Math.round(AGE_YOU + yrs);
-    document.getElementById('m-wife-age').textContent   = 'Toon: Age ' + Math.round(AGE_WIFE + yrs);
+      ret.months === 0 ? 'Goal reached' : retireDate.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+    document.getElementById('m-retire-age').textContent = 'Pao: Age ' + calcAge(DOB_PAO, retireDate);
+    document.getElementById('m-wife-age').textContent   = 'Toon: Age ' + calcAge(DOB_TOON, retireDate);
 
-    // Alloc titles
-    const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    const yrm  = String(latest[0]);
-    document.getElementById('alloc-title-today').textContent =
-      'Asset Allocation — ' + MON[parseInt(yrm.slice(4,6))-1] + ' ' + yrm.slice(0,4);
   } else {
     ['cd-days','cd-months','cd-years','cd-retire-date'].forEach(id =>
       document.getElementById(id).textContent = '—');
@@ -1097,7 +1119,7 @@ function update() {
     document.getElementById('m-wife-age').textContent = 'Toon: —';
   }
 
-  renderAllAllocCharts();
+  if (!allocChartInst) renderAllAllocCharts();
   renderGrowthChart(ret ? ret.months : null);
 }
 
@@ -1129,6 +1151,70 @@ bindSlider('sl-vietnam', 'sl-vietnam-val', () => M_VIETNAM, v => M_VIETNAM = v);
 // ─────────────────────────────────────────
 //  INIT
 // ─────────────────────────────────────────
+
+function snapshotDate() { return parseDate(SNAPSHOTS[SNAPSHOTS.length-1][0]); }
+function snapshotLabel() { return snapshotDate().toLocaleDateString('en-GB',{month:'long',year:'numeric'}); }
+function monthIndex(date) { return date.getFullYear()*12 + date.getMonth(); }
+function monthLabel(index) { return new Date(Math.floor(index/12), Math.round(index)%12, 1).toLocaleDateString('en-GB',{month:'short',year:'2-digit'}); }
+function renderSnapshotReview(latest, prev) {
+  const today = new Date(new Date().toLocaleString('en-US', {timeZone:'Asia/Bangkok'}));
+  const lag = monthIndex(today) - monthIndex(snapshotDate());
+  document.getElementById('snapshot-status').textContent = `Based on ${snapshotLabel()} balances · month-start forecast convention` + (lag > 0 ? ` · ${lag} month(s) since latest snapshot` : lag < 0 ? ' · future-dated snapshot' : ' · current data month');
+  document.getElementById('alloc-title-today').textContent = 'Asset Allocation — ' + snapshotLabel();
+  document.getElementById('change-period').textContent = SNAPSHOTS.length > 1 ? `${labelFromYRM(prev[0])} → ${labelFromYRM(latest[0])} · balance change` : 'First snapshot · no previous comparison';
+  const previousCats = buildAllocCats(getAssets(prev));
+  const deltas = buildAllocCats(getAssets(latest)).map((cat,i) => ({name:cat.name, color:cat.color, delta:cat.val-previousCats[i].val}));
+  document.getElementById('allocation-changes').innerHTML = deltas.map(a => `<tr><td><span class="a-dot" style="background:${a.color}"></span>${a.name}</td><td class="${a.delta<0?'negative':'positive'}">${a.delta>0?'+':''}${fmtFull(a.delta)}</td></tr>`).join('');
+  document.getElementById('m-change').classList.toggle('negative', latest[1] < prev[1]);
+}
+const SCENARIO_KEY = 'retirement.scenarios.v1';
+const SCENARIO_IDS = ['gold','bitcoin','world','thai','vietnam','goal'];
+let savedScenarios = [];
+function scenarioMessage(message) { document.getElementById('scenario-status').textContent = message; }
+function refreshScenarioList() {
+  const select = document.getElementById('scenario-select');
+  select.replaceChildren(new Option('Choose saved scenario',''));
+  savedScenarios.forEach((s,i) => select.add(new Option(s.name,String(i))));
+}
+function validScenario(s) {
+  return s && typeof s.name === 'string' && s.name.length <= 60 && Array.isArray(s.values) && s.values.length === 6 && s.values.every((v,i) => {
+    const el=document.getElementById('sl-'+SCENARIO_IDS[i]);
+    return Number.isFinite(v) && v >= Number(el.min) && v <= Number(el.max) && (v-Number(el.min)) % Number(el.step) === 0;
+  });
+}
+function persistScenarios() {
+  try { localStorage.setItem(SCENARIO_KEY, JSON.stringify(savedScenarios)); refreshScenarioList(); return true; }
+  catch { scenarioMessage('Browser storage unavailable. Settings work for this session; scenarios could not be saved.'); return false; }
+}
+function applyScenario(values) {
+  SCENARIO_IDS.forEach((id,i) => {const el=document.getElementById('sl-'+id);el.value=values[i];el.dispatchEvent(new Event('input'));});
+}
+function initScenarios() {
+  try { const data=JSON.parse(localStorage.getItem(SCENARIO_KEY)||'[]');savedScenarios=Array.isArray(data)?data.filter(validScenario):[]; }
+  catch { scenarioMessage('Saved scenarios could not be read. Sliders remain available.'); }
+  refreshScenarioList();
+  document.getElementById('scenario-save').addEventListener('click', () => {
+    const name=document.getElementById('scenario-name').value.trim();
+    if (!name) {scenarioMessage('Enter a name for this scenario.');return;}
+    const item={name,values:SCENARIO_IDS.map(id => Number(document.getElementById('sl-'+id).value))};
+    const existing=savedScenarios.findIndex(s => s.name === name);
+    if (existing>=0) savedScenarios[existing]=item; else savedScenarios.push(item);
+    if(persistScenarios()) scenarioMessage(`Saved “${name}” on this browser. Saving the same name replaces its settings.`);
+  });
+  document.getElementById('scenario-load').addEventListener('click', () => {
+    const value=document.getElementById('scenario-select').value;
+    if(value==='') {scenarioMessage('Choose a saved scenario first.');return;}
+    const s=savedScenarios[Number(value)];applyScenario(s.values);scenarioMessage(`Loaded “${s.name}” · what-if settings.`);
+  });
+  document.getElementById('scenario-delete').addEventListener('click', () => {
+    const value=document.getElementById('scenario-select').value;
+    if(value==='') {scenarioMessage('Choose a saved scenario first.');return;}
+    savedScenarios.splice(Number(value),1);if(persistScenarios()) scenarioMessage('Scenario deleted from this browser.');
+  });
+  document.getElementById('scenario-reset').addEventListener('click', () => {applyScenario([0,3000,45000,0,0,120000]);scenarioMessage('Default assumptions restored. Saved scenarios are still available.');});
+}
+
+initScenarios();
 update();
 
 // Re-render charts when crossing the phone breakpoint so tick density adapts
