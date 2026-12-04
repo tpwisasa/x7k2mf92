@@ -1156,7 +1156,7 @@ bindSlider('sl-vietnam', 'sl-vietnam-val', () => M_VIETNAM, v => M_VIETNAM = v);
 function snapshotDate() { return parseDate(SNAPSHOTS[SNAPSHOTS.length-1][0]); }
 function snapshotLabel() { return snapshotDate().toLocaleDateString('en-GB',{month:'long',year:'numeric'}); }
 function monthIndex(date) { return date.getFullYear()*12 + date.getMonth(); }
-function monthLabel(index) { return new Date(Math.floor(index/12), Math.round(index)%12, 1).toLocaleDateString('en-GB',{month:'short',year:'2-digit'}); }
+function monthLabel(index) { const i = Math.round(index); return new Date(Math.floor(i/12), i%12, 1).toLocaleDateString('en-GB',{month:'short',year:'2-digit'}); }
 function renderSnapshotReview(latest, prev) {
   const today = new Date(new Date().toLocaleString('en-US', {timeZone:'Asia/Bangkok'}));
   const lag = monthIndex(today) - monthIndex(snapshotDate());
